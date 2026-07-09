@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plantphin — riconoscimento piante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#182420; --paper:#f4f1e8; --moss:#3f7d4e; --teal:#12756e; --deep:#0b3d44; --line:#cdc8b6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,sans-serif;
+    background-image:radial-gradient(var(--line) .5px,transparent .5px);background-size:22px 22px;
+    padding:clamp(16px,4vw,40px)}
+  .wrap{max-width:860px;margin:0 auto}
+  header{display:flex;align-items:center;gap:15px;margin-bottom:22px}
+  .badge{width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,var(--teal),var(--moss));
+    display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(11,61,68,.28);flex-shrink:0}
+  h1{font-family:Fraunces,serif;font-weight:700;font-size:clamp(28px,5vw,40px);margin:0;letter-spacing:-.025em;color:var(--deep)}
+  h1 span{color:var(--moss)}
+  .sub{margin:3px 0 0;font-size:12.5px;color:#5c6b62;letter-spacing:.05em;text-transform:uppercase}
+
+  .keybar{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:6px;
+    padding:10px 12px;margin-bottom:18px;flex-wrap:wrap}
+  .keybar label{font-size:13px;font-weight:600;color:var(--teal)}
+  .keybar input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:13px;font-family:inherit}
+  .keybar a{font-size:12px;color:var(--teal)}
+
+  .instr{font-size:14px;color:#4a4d40;margin:0 0 16px;line-height:1.5}
+  .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .slot{background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .slot .head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);
+    background:rgba(63,125,78,.06);font-size:13px;font-weight:600}
+  .slot .empty{display:flex;gap:8px;padding:12px}
+  .slot .empty button{flex:1;background:transparent;border:1.3px solid var(--moss);color:var(--moss);
+    padding:9px 0;border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .slot .filled{position:relative;aspect-ratio:4/3;background:#e9e6d8}
+  .slot .filled img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot .rm{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;
+    background:rgba(24,36,32,.75);color:#fff;font-size:13px;cursor:pointer}
+
+  .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .btn{background:var(--moss);color:var(--paper);border:none;padding:13px 28px;border-radius:5px;
+    font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+  .quota{font-size:12.5px;color:#5c6b62}
+
+  .msg{padding:12px 14px;border-radius:5px;font-size:14px;line-height:1.45;margin:14px 0}
+  .msg.err{background:#fbeae8;border:1px solid #e2b4ae;color:#8a2b22}
+  .msg.info{background:rgba(63,125,78,.08);border:1px solid rgba(63,125,78,.3);color:#2c4a33}
+
+  .results{margin-top:18px}
+  .rtitle{font-family:Fraunces,serif;font-size:20px;font-weight:600;margin:0 0 12px}
+  .card{background:#fff;border:1px solid var(--line);border-left:3px solid var(--moss);border-radius:6px;
+    padding:14px 16px;margin-bottom:10px}
+  .card.top{border-left-color:var(--teal);box-shadow:0 2px 10px rgba(11,61,68,.08)}
+  .cname{font-size:17px;font-weight:600;margin:0}
+  .sci{font-style:italic;color:var(--moss);font-size:14px;margin:2px 0 0}
+  .fam{font-size:12px;color:#6b6a5a;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 8px}
+  .bar{height:8px;background:#e9e6d8;border-radius:4px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--moss))}
+  .score{font-size:12px;color:#4a4d40;margin-top:5px;font-weight:600}
+  .links{margin-top:8px;font-size:12.5px}
+  .links a{color:var(--teal);margin-right:12px}
+
+  .spinner{width:30px;height:30px;border:3px solid rgba(63,125,78,.3);border-top-color:var(--moss);
+    border-radius:50%;animation:sp .9s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  footer{margin-top:28px;font-size:11.5px;color:#8a8a78;line-height:1.5;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">
+      <svg viewBox="0 0 100 100" width="52" height="52" aria-label="Plantphin">
+        <g opacity="0.30">
+          <path fill="#f4f1e8" transform="translate(4,6) rotate(-6 50 45)"
+            d="M82 56 C 78 46, 76 42, 72 40 C 66 36, 62 34, 58 32 L 52 20 L 46 34 C 40 40, 32 48, 24 52 L 12 46 L 20 56 L 12 64 L 26 60 C 34 58, 44 56, 50 52 C 60 52, 74 52, 82 56 Z"/>
+        </g>
+        <path fill="#f4f1e8" d="M50 15 C 32 25, 23 44, 26 66 C 29 83, 44 87, 44 87 C 44 87, 59 79, 67 62 C 75 45, 71 27, 50 15 Z"/>
+        <path fill="none" stroke="#3f7d4e" stroke-width="2.7" stroke-linecap="round" d="M44 89 C 44 74, 46 44, 55 23"/>
+        <path fill="none" stroke="#3f7d4e" stroke-width="1.8" stroke-linecap="round" d="M45 69 C 40 65, 36 59, 35 51"/>
+        <path fill="none" stroke="#3f7d4e" stroke-width="1.8" stroke-linecap="round" d="M47 57 C 43 53, 40 48, 39 42"/>
+        <path fill="none" stroke="#3f7d4e" stroke-width="1.8" stroke-linecap="round" d="M49 46 C 46 43, 44 39, 44 34"/>
+        <path fill="none" stroke="#3f7d4e" stroke-width="1.8" stroke-linecap="round" d="M48 63 C 53 60, 58 55, 60 49"/>
+        <path fill="none" stroke="#3f7d4e" stroke-width="1.8" stroke-linecap="round" d="M50 51 C 55 48, 59 44, 60 38"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Plant<span>phin</span></h1>
+      <p class="sub">Riconosci le piante · powered by Pl@ntNet</p>
+    </div>
+  </header>
+
+  <div class="keybar">
+    <label for="apikey">API key</label>
+    <input id="apikey" type="password" placeholder="incolla qui la tua chiave Pl@ntNet" autocomplete="off" />
+    <a href="https://my.plantnet.org/" target="_blank" rel="noopener">Ottieni una chiave gratis →</a>
+  </div>
+
+  <p class="instr">Aggiungi 1–5 foto della <strong>stessa</strong> pianta. Combinare foglia + fiore + frutto aumenta la precisione.</p>
+
+  <div class="slots" id="slots"></div>
+
+  <div id="message"></div>
+
+  <div class="actions">
+    <button class="btn" id="go">Identifica</button>
+    <button class="btn ghost" id="clear" style="display:none">Svuota</button>
+    <span class="quota" id="quota"></span>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <footer>
+    Identificazione fornita da Pl@ntNet (my.plantnet.org) — free fino a 500 identificazioni/giorno.<br>
+    Non usare per decidere la commestibilità: verifica sempre una specie con fonti certificate.
+  </footer>
+</div>
+
+<script>
+const API = "https://my-api.plantnet.org/v2/identify/all";
+const SLOTS = [
+  { id:"leaf",   label:"Foglia",       icon:"🍃" },
+  { id:"flower", label:"Fiore",        icon:"🌸" },
+  { id:"fruit",  label:"Frutto",       icon:"🫐" },
+  { id:"bark",   label:"Corteccia",    icon:"🪵" },
+  { id:"auto",   label:"Pianta intera",icon:"🌿" },
+];
+const shots = {}; // {organ: File}
+
+// ---- API key persistence (safe: falls back to memory if storage blocked) ----
+const keyInput = document.getElementById("apikey");
+try { const k = localStorage.getItem("plantphin_key"); if (k) keyInput.value = k; } catch(e){}
+keyInput.addEventListener("change", () => { try { localStorage.setItem("plantphin_key", keyInput.value.trim()); } catch(e){} });
+
+// ---- build slots ----
+const slotsEl = document.getElementById("slots");
+SLOTS.forEach(s => {
+  const el = document.createElement("div");
+  el.className = "slot";
+  el.innerHTML = `
+    <div class="head"><span>${s.icon}</span><span>${s.label}</span></div>
+    <div class="body"></div>`;
+  slotsEl.appendChild(el);
+  renderSlot(s, el.querySelector(".body"));
+});
+
+function renderSlot(s, body){
+  const f = shots[s.id];
+  if (f){
+    const url = URL.createObjectURL(f);
+    body.innerHTML = `<div class="filled"><img src="${url}" alt="${s.label}"><button class="rm" title="Rimuovi">✕</button></div>`;
+    body.querySelector(".rm").onclick = () => { delete shots[s.id]; renderSlot(s, body); updateUI(); };
+  } else {
+    body.innerHTML = `<div class="empty">
+      <button data-cam="0">File</button>
+      <button data-cam="1">Foto</button>
+    </div>`;
+    body.querySelectorAll("button").forEach(btn=>{
+      btn.onclick = () => pick(s, body, btn.dataset.cam==="1");
+    });
+  }
+}
+
+function pick(s, body, camera){
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/jpeg,image/png";
+  if (camera) inp.capture = "environment";
+  inp.onchange = () => {
+    const file = inp.files && inp.files[0];
+    if (!file) return;
+    if (!/image\/(jpe?g|png)/.test(file.type)){ showMsg("Solo JPG o PNG.", "err"); return; }
+    if (Object.keys(shots).length >= 5 && !shots[s.id]){ showMsg("Massimo 5 foto per pianta.", "err"); return; }
+    shots[s.id] = file; clearMsg(); renderSlot(s, body); updateUI();
+  };
+  inp.click();
+}
+
+// ---- UI state ----
+const goBtn = document.getElementById("go");
+const clearBtn = document.getElementById("clear");
+const resultsEl = document.getElementById("results");
+const quotaEl = document.getElementById("quota");
+
+function updateUI(){
+  const n = Object.keys(shots).length;
+  goBtn.disabled = n === 0;
+  goBtn.textContent = n ? `Identifica (${n} foto)` : "Identifica";
+  clearBtn.style.display = n ? "inline-block" : "none";
+}
+updateUI();
+
+clearBtn.onclick = () => {
+  Object.keys(shots).forEach(k => delete shots[k]);
+  SLOTS.forEach((s,i)=>renderSlot(s, slotsEl.children[i].querySelector(".body")));
+  resultsEl.innerHTML = ""; quotaEl.textContent = ""; clearMsg(); updateUI();
+};
+
+function showMsg(t, kind){ document.getElementById("message").innerHTML = `<div class="msg ${kind}">${t}</div>`; }
+function clearMsg(){ document.getElementById("message").innerHTML = ""; }
+
+// ---- identify ----
+goBtn.onclick = async () => {
+  const key = keyInput.value.trim();
+  if (!key){ showMsg("Inserisci prima la tua API key Pl@ntNet.", "err"); return; }
+  if (Object.keys(shots).length === 0) return;
+
+  resultsEl.innerHTML = `<div style="display:flex;align-items:center;gap:12px;color:#4a4d40">
+    <div class="spinner"></div> Analisi in corso…</div>`;
+  clearMsg(); goBtn.disabled = true;
+
+  const form = new FormData();
+  SLOTS.forEach(s => { if (shots[s.id]){ form.append("organs", s.id); form.append("images", shots[s.id]); } });
+
+  try {
+    const url = `${API}?api-key=${encodeURIComponent(key)}&lang=it&include-related-images=false&nb-results=6`;
+    const res = await fetch(url, { method:"POST", body:form });
+    if (res.status === 401){ throw new Error("Chiave API non valida (401)."); }
+    if (res.status === 403){ throw new Error("Dominio non autorizzato (403). Aggiungilo negli 'Authorized domains' del tuo account Pl@ntNet."); }
+    if (res.status === 404){ throw new Error("Nessuna specie riconosciuta dalle foto (404). Prova foto più nitide."); }
+    if (res.status === 429){ throw new Error("Quota giornaliera esaurita (429). Riprova domani."); }
+    if (!res.ok){ throw new Error("Errore API " + res.status + "."); }
+    const data = await res.json();
+    render(data);
+  } catch(e){
+    resultsEl.innerHTML = "";
+    showMsg("<strong>Errore.</strong> " + e.message, "err");
+  } finally {
+    goBtn.disabled = false;
+  }
+};
+
+function pct(x){ return Math.round(x*100); }
+
+function render(data){
+  const results = data.results || [];
+  if (data.remainingIdentificationRequests != null)
+    quotaEl.textContent = `Identificazioni rimaste oggi: ${data.remainingIdentificationRequests}`;
+
+  if (!results.length){ resultsEl.innerHTML = ""; showMsg("Nessuna corrispondenza trovata.", "info"); return; }
+
+  let html = `<p class="rtitle">Risultati</p>`;
+  results.forEach((r, i) => {
+    const sp = r.species || {};
+    const sci = sp.scientificNameWithoutAuthor || sp.scientificName || "—";
+    const common = (sp.commonNames && sp.commonNames[0]) || sci;
+    const fam = (sp.family && (sp.family.scientificNameWithoutAuthor || sp.family.scientificName)) || "";
+    const q = encodeURIComponent(sci);
+    html += `
+      <div class="card ${i===0?'top':''}">
+        <p class="cname">${common}</p>
+        <p class="sci">${sci}</p>
+        ${fam?`<p class="fam">Famiglia · ${fam}</p>`:""}
+        <div class="bar"><i style="width:${pct(r.score)}%"></i></div>
+        <div class="score">${pct(r.score)}% di confidenza</div>
+        <div class="links">
+          <a href="https://it.wikipedia.org/wiki/${q}" target="_blank" rel="noopener">Wikipedia</a>
+          <a href="https://www.google.com/search?q=${q}+cura+coltivazione" target="_blank" rel="noopener">Cura &amp; coltivazione</a>
+          <a href="https://www.google.com/search?q=${q}+malattie+rimedi" target="_blank" rel="noopener">Malattie &amp; rimedi</a>
+        </div>
+      </div>`;
+  });
+  resultsEl.innerHTML = html;
+}
+</script>
+</body>
+</html>
